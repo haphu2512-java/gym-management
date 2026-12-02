@@ -29,7 +29,7 @@ export function exportMembersToExcel(members) {
     'Ngày hết hạn': formatDateVN(m.end_date),
     'Học phí': formatCurrency(m.fee),
     'Thanh toán': m.payment_method || '',
-    'Đã xác nhận': m.is_payment_verified ? 'Đã duyệt' : 'Chờ duyệt',
+    'Đã xác nhận': m.is_payment_verified === false ? 'Chờ duyệt' : 'Đã duyệt',
     'Vân tay': m.fingerprint_status ? 'Đã đăng ký' : 'Chưa',
     'Trạng thái': m.suspended_at ? 'Bảo lưu' : (new Date(m.end_date) >= new Date() ? 'Đang tập' : 'Hết hạn'),
     'Ghi chú': m.note || '',
