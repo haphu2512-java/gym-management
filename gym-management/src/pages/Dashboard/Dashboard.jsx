@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Droplets, TrendingUp, UserCheck, UserX, AlertTriangle, AlertCircle, Clock, Download, RotateCcw } from 'lucide-react';
+import { Droplets, TrendingUp, UserCheck, UserX, AlertTriangle, AlertCircle, Download, RotateCcw } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { memberService } from '../../services/memberService';
 import { productService } from '../../services/productService';
@@ -118,10 +118,6 @@ export default function Dashboard() {
     // Member revenue is now tracked via payment logs
     const memberRevenue = membershipRevenue;
 
-    const pendingCkCount = members.filter(
-      (m) => m.payment_method === 'CK' && !m.is_payment_verified
-    ).length;
-
     const today = new Date();
     const nextWeek = new Date();
     nextWeek.setDate(today.getDate() + 7);
@@ -142,7 +138,7 @@ export default function Dashboard() {
       return regDate <= sevenDaysAgo;
     }).length;
 
-    return { activeCount, expiredCount, memberRevenue, pendingCkCount, expiringSoon, lowStock, missingCodeCount };
+    return { activeCount, expiredCount, memberRevenue, expiringSoon, lowStock, missingCodeCount };
   }, [members, membershipRevenue, products]);
 
   const handleExportRange = async () => {
@@ -272,15 +268,8 @@ export default function Dashboard() {
       {loading && <div className="modern-info">Đang tải dữ liệu...</div>}
 
       {/* Thông báo nhắc nhở */}
-      {(stats.pendingCkCount > 0 || stats.expiringSoon.length > 0 || stats.missingCodeCount > 0 || stats.lowStock.length > 0) && (
+      {(stats.expiringSoon.length > 0 || stats.missingCodeCount > 0 || stats.lowStock.length > 0) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {stats.pendingCkCount > 0 && (
-            <div className="modern-info alert-row">
-              <Clock size={18} />
-              <div>Có <strong>{stats.pendingCkCount}</strong> hội viên thanh toán CK đang chờ duyệt.</div>
-            </div>
-          )}
-
           {stats.expiringSoon.length > 0 && (
             <div className="modern-warn alert-row">
               <AlertTriangle size={18} />
@@ -410,15 +399,7 @@ export default function Dashboard() {
                         {m.note}
                       </td>
                       <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <span>{m.payment_method}</span>
-                          {m.payment_method === 'CK' && !m.is_payment_verified && (
-                            <span style={{
-                              background: 'var(--warn-soft)', color: 'var(--warn-ink)',
-                              borderRadius: '4px', padding: '2px 6px', fontSize: '10px', fontWeight: 'bold'
-                            }}>Chờ duyệt</span>
-                          )}
-                        </div>
+                        <span>{m.payment_method}</span>
                       </td>
                       {profile?.role === 'admin' && (
                         <td>

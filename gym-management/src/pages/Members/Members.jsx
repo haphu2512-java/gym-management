@@ -1,5 +1,4 @@
 import { useMemo, useState, useEffect } from 'react';
-import { AlertTriangle, CheckCheck } from 'lucide-react';
 import { useMembers } from '../../hooks/useMembers';
 import { memberService } from '../../services/memberService';
 import { paymentService } from '../../services/paymentService';
@@ -72,11 +71,6 @@ export default function Members() {
   const [showSuspendModal, setShowSuspendModal] = useState(false);
   const [suspendingMember, setSuspendingMember] = useState(null);
   const [suspendInfo, setSuspendInfo] = useState({ remainingDays: 0, endDate: '' });
-  const [verifyingAll, setVerifyingAll] = useState(false);
-
-  const pendingCkCount = useMemo(() => {
-    return members.filter((m) => m.payment_method === 'CK' && !m.is_payment_verified).length;
-  }, [members]);
 
   useEffect(() => {
     const fetchShift = async () => {
@@ -109,10 +103,6 @@ export default function Members() {
         matchStatus = status !== 'Suspended';
       }
 
-      if (filterStatus === 'pending_ck' && matchStatus) {
-        matchStatus = m.payment_method === 'CK' && !m.is_payment_verified;
-      }
-
       if (filterStatus === 'missing_code' && matchStatus) {
         matchStatus = !m.member_code;
       }
@@ -124,82 +114,6 @@ export default function Members() {
       return matchSearch && matchDate && matchStatus;
     });
   }, [members, searchTerm, filterStatus, filterDate, activeTab]);
-
-  // Xử lý xác nhận thanh toán từ lịch sử
-  const handleLogVerification = async (log) => {
-    showConfirm({
-      title: 'Xác nhận chuyển khoản',
-      message: `Xác nhận đã nhận đủ ${Number(log.fee || 0).toLocaleString()}đ chuyển khoản cho lần gia hạn này?`,
-      onConfirm: async () => {
-        try {
-          await memberService.verifyLogPayment(log.id, activeStaff?.id);
-
-          setHistoryLogs(prevLogs =>
-            prevLogs.map(l => l.id === log.id ? { ...l, is_payment_verified: true } : l)
-          );
-
-          await fetchMembers();
-
-          if (editingMember && editingMember.id === log.member_id) {
-            const freshMember = await memberService.getMember(log.member_id);
-            if (freshMember) setEditingMember(freshMember);
-          }
-
-          await staffLogService.logAction({
-            staffId: user?.id,
-            staffMemberId: activeStaff?.id,
-            action: 'Duyệt thanh toán CK',
-            targetItem: `Gia hạn ID: ${log.id}`,
-            details: { log_id: log.id, member_id: log.member_id },
-            note: 'Admin duyệt thanh toán từ bảng lịch sử chi tiết',
-          });
-          
-          addToast("Đã duyệt thanh toán thành công!");
-        } catch (err) {
-          setError("Lỗi duyệt thanh toán: " + err.message);
-          addToast("Lỗi duyệt thanh toán", "error");
-        }
-      }
-    });
-  };
-
-  // Duyệt chuyển khoản cho tất cả hội viên đang chờ
-  const handleVerifyAllPendingCk = async () => {
-    if (pendingCkCount === 0) {
-      addToast('Hiện không có chuyển khoản nào chờ duyệt.', 'info');
-      return;
-    }
-
-    showConfirm({
-      title: 'Duyệt chuyển khoản tất cả',
-      message: `Bạn có chắc chắn muốn duyệt chuyển khoản cho tất cả ${pendingCkCount} hội viên đang chờ duyệt không?`,
-      confirmText: 'Duyệt tất cả',
-      onConfirm: async () => {
-        setVerifyingAll(true);
-        setError('');
-        try {
-          const result = await memberService.verifyAllPendingPayments(activeStaff?.id);
-
-          await staffLogService.logAction({
-            staffId: user?.id,
-            staffMemberId: activeStaff?.id,
-            action: 'Duyệt tất cả thanh toán CK',
-            targetItem: `Duyệt ${result.count || pendingCkCount} giao dịch CK`,
-            details: { count: result.count, totalPending: pendingCkCount },
-            note: 'Admin duyệt chuyển khoản hàng loạt cho tất cả hội viên',
-          });
-
-          await fetchMembers();
-          addToast(`Đã duyệt chuyển khoản thành công cho tất cả (${result.count || pendingCkCount} giao dịch)!`, 'success');
-        } catch (err) {
-          setError('Lỗi duyệt chuyển khoản: ' + err.message);
-          addToast('Lỗi duyệt chuyển khoản: ' + err.message, 'error');
-        } finally {
-          setVerifyingAll(false);
-        }
-      }
-    });
-  };
 
   // Mở modal xóa, tải các khoản thu của hội viên trong ca đang mở (để xóa do nhập nhầm)
   const openDeleteModal = async (member) => {
@@ -254,12 +168,12 @@ export default function Members() {
     showConfirm({
       title: 'Đổi hình thức thanh toán',
       message: `Đổi khoản ${Number(log.fee || 0).toLocaleString()}đ từ ${log.payment_method === 'CK' ? 'chuyển khoản' : 'tiền mặt'} sang ${newMethod === 'CK' ? 'chuyển khoản' : 'tiền mặt'}?`
-        + (newMethod === 'CK' ? ' Tiền mặt trong ca sẽ giảm tương ứng và khoản này chờ Admin duyệt CK.' : ' Tiền mặt trong ca sẽ tăng tương ứng.'),
+        + (newMethod === 'CK' ? ' Tiền mặt trong ca sẽ giảm tương ứng.' : ' Tiền mặt trong ca sẽ tăng tương ứng.'),
       onConfirm: async () => {
         try {
           await memberService.changePaymentMethod(log.id, newMethod, activeStaff?.id);
           setHistoryLogs(prevLogs =>
-            prevLogs.map(l => l.id === log.id ? { ...l, payment_method: newMethod, is_payment_verified: newMethod === 'TM' } : l)
+            prevLogs.map(l => l.id === log.id ? { ...l, payment_method: newMethod, is_payment_verified: true } : l)
           );
           await fetchMembers();
           addToast(`Đã đổi sang ${newMethod === 'CK' ? 'chuyển khoản' : 'tiền mặt'}`);
@@ -358,7 +272,7 @@ export default function Members() {
         end_date: editingMember?.end_date || endDate,
         fee: Number(form.fee || 0),
         payment_method: form.payment_method,
-        is_payment_verified: form.payment_method === 'TM' ? true : (editingMember ? editingMember.is_payment_verified : false),
+        is_payment_verified: true,
         fingerprint_status: Boolean(form.fingerprint_status),
         note: form.note,
         shift_id: activeShift.id,
@@ -564,75 +478,7 @@ export default function Members() {
         onAddMember={openCreateModal}
         onExportExcel={handleExportExcel}
         profile={profile}
-        pendingCkCount={pendingCkCount}
-        onVerifyAllPendingCk={handleVerifyAllPendingCk}
-        verifyingAll={verifyingAll}
       />
-
-      {profile?.role === 'admin' && pendingCkCount > 0 && activeTab !== 'services' && (
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '12px 16px',
-          background: 'var(--warn-soft)',
-          border: '1px solid var(--warn-soft)',
-          borderRadius: 'var(--radius)',
-          color: 'var(--warn-ink)',
-          fontSize: '13px',
-          gap: '12px',
-          flexWrap: 'wrap'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <AlertTriangle size={18} />
-            <span>
-              Có <strong>{pendingCkCount}</strong> hội viên thanh toán chuyển khoản đang <strong>chờ duyệt</strong>.
-            </span>
-          </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            {filterStatus !== 'pending_ck' && (
-              <button
-                type="button"
-                onClick={() => setFilterStatus('pending_ck')}
-                style={{
-                  background: 'transparent',
-                  border: '1px solid var(--warn)',
-                  color: 'var(--warn-ink)',
-                  borderRadius: 'var(--radius)',
-                  padding: '5px 12px',
-                  fontSize: '12px',
-                  fontWeight: '600',
-                  cursor: 'pointer'
-                }}
-              >
-                Lọc danh sách chờ duyệt
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handleVerifyAllPendingCk}
-              disabled={verifyingAll}
-              style={{
-                background: 'var(--ok)',
-                border: 'none',
-                color: 'white',
-                borderRadius: 'var(--radius)',
-                padding: '5px 14px',
-                fontSize: '12px',
-                fontWeight: '600',
-                cursor: verifyingAll ? 'not-allowed' : 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
-              }}
-            >
-              <CheckCheck size={15} />
-              {verifyingAll ? 'Đang duyệt...' : 'Duyệt chuyển khoản tất cả'}
-            </button>
-          </div>
-        </div>
-      )}
 
       {error && <div className="modern-error">{error}</div>}
 
@@ -662,7 +508,6 @@ export default function Members() {
           historyLogs={historyLogs}
           historyLoading={historyLoading}
           profile={profile}
-          onLogVerification={handleLogVerification}
           onChangePaymentMethod={handleChangePaymentMethod}
           submitting={submitting}
         />

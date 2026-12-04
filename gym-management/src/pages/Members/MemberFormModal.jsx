@@ -226,16 +226,8 @@ export default function MemberFormModal({
                           )}
                           {isAdmin && (
                             <td>
-                              {log.payment_method === 'CK' && !log.is_payment_verified ? (
-                                <button
-                                  className="primary-btn"
-                                  style={{ background: 'var(--warn)', padding: '6px 10px', fontSize: '11px' }}
-                                  onClick={() => onLogVerification(log)}
-                                >
-                                  Duyệt CK
-                                </button>
-                              ) : log.payment_method === 'CK' ? (
-                                <span style={{ color: 'var(--ok)', fontWeight: 'bold' }}>✓ Đã duyệt</span>
+                              {log.payment_method === 'CK' ? (
+                                <span style={{ color: 'var(--ok)', fontWeight: 'bold' }}>✓ Chuyển khoản</span>
                               ) : log.payment_method === 'TM' ? (
                                 <span style={{ color: 'var(--muted)' }}>Tiền mặt</span>
                               ) : null}

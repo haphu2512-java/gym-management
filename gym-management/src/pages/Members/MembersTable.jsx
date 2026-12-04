@@ -100,9 +100,6 @@ export default function MembersTable({
                   >
                     {status === 'Active' ? 'Đang tập' : status === 'Suspended' ? 'Bảo lưu' : 'Hết hạn'}
                   </span>
-                  {m.payment_method === 'CK' && !m.is_payment_verified && (
-                    <span className="pay-badge" style={{ background: 'var(--warn-soft)', color: 'var(--warn-ink)', marginLeft: '4px' }}>Chờ duyệt</span>
-                  )}
                 </td>
                 {activeTab === 'suspended' && (
                   <td>

@@ -1,4 +1,4 @@
-import { Plus, Search, FileSpreadsheet, CheckCheck } from 'lucide-react';
+import { Plus, Search, FileSpreadsheet } from 'lucide-react';
 
 export default function MembersToolbar({
   activeTab,
@@ -11,10 +11,7 @@ export default function MembersToolbar({
   setFilterDate,
   onAddMember,
   onExportExcel,
-  profile,
-  pendingCkCount = 0,
-  onVerifyAllPendingCk,
-  verifyingAll = false
+  profile
 }) {
   return (
     <>
@@ -65,41 +62,9 @@ export default function MembersToolbar({
             style={{ padding: '8px', borderRadius: 'var(--radius)', border: '1px solid var(--line)' }}
           >
             <option value="all">Tất cả</option>
-            {profile?.role === 'admin' && <option value="pending_ck">Chờ duyệt CK</option>}
             <option value="missing_code">Chưa gắn Mã HV</option>
             <option value="expired">Hết hạn</option>
           </select>
-          {profile?.role === 'admin' && (
-            <button
-              type="button"
-              className="ghost-btn"
-              onClick={onVerifyAllPendingCk}
-              disabled={verifyingAll || pendingCkCount === 0}
-              title={
-                pendingCkCount > 0
-                  ? `Duyệt chuyển khoản cho tất cả ${pendingCkCount} hội viên đang chờ duyệt`
-                  : 'Hiện không có chuyển khoản nào chờ duyệt'
-              }
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                color: pendingCkCount > 0 ? 'var(--ok)' : 'var(--subtle)',
-                background: pendingCkCount > 0 ? 'var(--ok-soft)' : 'var(--surface-2)',
-                border: `1px solid ${pendingCkCount > 0 ? 'var(--ok-line)' : 'var(--line-strong)'}`,
-                fontWeight: '600',
-                cursor: pendingCkCount > 0 && !verifyingAll ? 'pointer' : 'not-allowed',
-                opacity: verifyingAll ? 0.6 : 1,
-                transition: 'all 0.2s ease',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              <CheckCheck size={16} />
-              <span>
-                {verifyingAll ? 'Đang duyệt...' : `Duyệt CK tất cả${pendingCkCount > 0 ? ` (${pendingCkCount})` : ''}`}
-              </span>
-            </button>
-          )}
           {profile?.role === 'admin' && (
             <button
               type="button"
