@@ -12,7 +12,6 @@ export default function MemberFormModal({
   historyLogs,
   historyLoading,
   profile,
-  onLogVerification,
   onChangePaymentMethod,
   submitting
 }) {
@@ -174,8 +173,8 @@ export default function MemberFormModal({
 
               <div className="modal-actions" style={{ marginTop: '16px' }}>
                 <button type="submit" className="primary-btn" style={{ width: '100%' }} disabled={submitting}>
-                  {submitting 
-                    ? 'Đang xử lý...' 
+                  {submitting
+                    ? 'Đang xử lý...'
                     : (editingMember ? 'Cập nhật thông tin' : 'Tạo hội viên mới')}
                 </button>
               </div>

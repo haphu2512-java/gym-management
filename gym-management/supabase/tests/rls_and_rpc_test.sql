@@ -83,7 +83,7 @@ SELECT pg_temp.check((SELECT note = 'staff sửa ghi chú được' FROM members
 
 -- Staff không duyệt chuyển khoản được (B2), kể cả truyền UUID admin
 SELECT pg_temp.check((SELECT (verify_all_payments_atomic('00000000-0000-0000-0000-00000000000a')->>'success')::boolean = false), 'B2: staff không duyệt được');
-SELECT pg_temp.check((SELECT NOT is_verified FROM payment_logs WHERE payment_method = 'CK'), 'B2: payment vẫn chưa duyệt');
+SELECT pg_temp.check((SELECT is_verified FROM payment_logs WHERE payment_method = 'CK'), 'CK mặc định đã duyệt (0700)');
 
 -- Chi tiêu trong ca đang mở
 INSERT INTO shift_expenses (shift_id, amount, reason) SELECT shift_id, 20000, 'Đá' FROM ctx;
@@ -114,8 +114,8 @@ RESET ROLE;
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 SELECT pg_temp.check(is_admin(), 'admin');
-SELECT pg_temp.check((SELECT (verify_all_payments_atomic()->>'count')::int = 1), 'admin duyệt CK');
-SELECT pg_temp.check((SELECT is_verified AND verified_by = '00000000-0000-0000-0000-00000000000a' FROM payment_logs WHERE payment_type = 'new'), 'verified_by = admin');
+SELECT pg_temp.check((SELECT (verify_all_payments_atomic()->>'count')::int = 0), 'không còn CK chờ duyệt');
+SELECT pg_temp.check((SELECT is_verified FROM payment_logs WHERE payment_type = 'new'), 'CK tạo mới đã duyệt sẵn');
 
 SELECT pg_temp.check((SELECT ((get_revenue_summary()->>'member')::numeric) = 900000), 'L2: tổng doanh thu hội viên bằng SQL');
 
@@ -147,11 +147,11 @@ SELECT pg_temp.expect_error($$SELECT change_payment_method((SELECT log_id FROM h
 SELECT pg_temp.expect_error($$SELECT delete_member((SELECT member_id FROM hv2), (SELECT shift_id FROM ctx2), NULL, 0, 'TM', NULL, true)$$, '%Chỉ Admin%');
 SELECT pg_temp.check((SELECT payment_method = 'TM' FROM payment_logs WHERE member_id = (SELECT member_id FROM hv2)), 'nhân viên không đổi được');
 
--- Admin đổi TM→CK: tiền mặt ca giảm, hội viên chuyển sang chờ duyệt
+-- Admin đổi TM→CK: tiền mặt ca giảm, khoản thu vẫn được tính (đã duyệt)
 SET request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
 SELECT change_payment_method((SELECT log_id FROM hv2), 'CK', '00000000-0000-0000-0000-0000000000f1');
-SELECT pg_temp.check((SELECT payment_method = 'CK' AND NOT is_verified FROM payment_logs WHERE member_id = (SELECT member_id FROM hv2)), 'đổi TM→CK trên payment_logs');
-SELECT pg_temp.check((SELECT payment_method = 'CK' AND NOT is_payment_verified FROM member_current_status WHERE id = (SELECT member_id FROM hv2)), 'hội viên chờ duyệt CK sau khi đổi');
+SELECT pg_temp.check((SELECT payment_method = 'CK' AND is_verified FROM payment_logs WHERE member_id = (SELECT member_id FROM hv2)), 'đổi TM→CK trên payment_logs');
+SELECT pg_temp.check((SELECT payment_method = 'CK' AND is_payment_verified FROM member_current_status WHERE id = (SELECT member_id FROM hv2)), 'hội viên CK đã duyệt sau khi đổi');
 SELECT change_payment_method((SELECT log_id FROM hv2), 'TM', '00000000-0000-0000-0000-0000000000f1');
 SELECT pg_temp.check((SELECT payment_method = 'TM' AND is_verified FROM payment_logs WHERE member_id = (SELECT member_id FROM hv2)), 'đổi CK→TM');
 SELECT pg_temp.expect_error($$SELECT change_payment_method((SELECT log_id FROM hv2), 'XX')$$, '%không hợp lệ%');
