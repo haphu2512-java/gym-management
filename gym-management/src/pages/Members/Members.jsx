@@ -83,9 +83,11 @@ export default function Members() {
   // Lọc dữ liệu thành viên
   const filtered = useMemo(() => {
     return members.filter((m) => {
-      const keyword = searchTerm.toLowerCase();
-      const matchSearch = (m.full_name || '').toLowerCase().includes(keyword)
-        || (m.member_code || '').toLowerCase().includes(keyword);
+      const keyword = searchTerm.trim().toLowerCase();
+      const matchSearch = !keyword
+        || (m.full_name || '').toLowerCase().includes(keyword)
+        || (m.member_code || '').toLowerCase().includes(keyword)
+        || (m.note || '').toLowerCase().includes(keyword);
 
       let matchDate = true;
       if (filterDate) {

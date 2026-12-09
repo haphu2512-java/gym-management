@@ -43,7 +43,7 @@ export default function MembersToolbar({
             <input
               type="text"
               value={searchTerm}
-              placeholder="Tìm theo tên hoặc Mã HV..."
+              placeholder="Tìm theo tên, Mã HV hoặc ghi chú..."
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
