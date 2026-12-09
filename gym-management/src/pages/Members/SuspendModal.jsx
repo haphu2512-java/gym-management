@@ -26,8 +26,11 @@ export default function SuspendModal({
             <strong style={{ color: 'var(--warn-ink)', fontSize: '18px' }}>{suspendInfo.remainingDays} ngày</strong>
           </div>
         </div>
-        <p style={{ fontSize: '12px', color: 'var(--subtle)' }}>
+        <p style={{ fontSize: '12px', color: 'var(--subtle)', marginBottom: '6px' }}>
           * Lưu ý: Sau khi bảo lưu, hội viên sẽ không thể check-in cho đến khi được kích hoạt lại.
+        </p>
+        <p style={{ fontSize: '12px', color: 'var(--warn-ink)', fontWeight: 600 }}>
+          * Quy định 30 ngày: Bảo lưu miễn phí tối đa 30 ngày. Nếu khách quay lại sau 30 ngày, số ngày quá hạn sẽ bị trừ trực tiếp vào số ngày tập còn lại (nhớ thông báo cho khách).
         </p>
         <div className="modal-actions" style={{ marginTop: '24px' }}>
           <button type="button" className="ghost-btn" onClick={onCancel} disabled={submitting}>Hủy</button>

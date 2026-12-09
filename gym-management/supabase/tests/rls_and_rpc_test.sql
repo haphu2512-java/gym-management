@@ -176,6 +176,25 @@ RESET ROLE;
 UPDATE members SET deleted_at = NULL WHERE member_code LIKE 'HV01%';
 SET ROLE authenticated;
 SELECT pg_temp.expect_error($$SELECT delete_member((SELECT id FROM members WHERE member_code LIKE 'HV01%'), (SELECT shift_id FROM ctx2), NULL, 0, 'TM', NULL, true)$$, '%không có khoản thu nào trong ca này%');
+
+-- Bảo lưu quá 30 ngày: trừ số ngày quá vào remaining_days (tối thiểu về 0)
+RESET ROLE;
+UPDATE members SET suspended_at = local_today() - 35, remaining_days = 20 WHERE member_code LIKE 'HV01%';
+SET ROLE authenticated;
+SELECT pg_temp.check(
+  (SELECT (res->>'overdue_days')::int = 5 AND (res->>'effective_days')::int = 15 AND (res->>'new_end')::date = local_today() + 15
+   FROM (SELECT reactivate_member((SELECT id FROM members WHERE member_code LIKE 'HV01%'), '00000000-0000-0000-0000-0000000000f1', (SELECT shift_id FROM ctx2)) AS res) t),
+  'bảo lưu 35 ngày (quá 5 ngày) trừ từ 20 xuống 15 ngày'
+);
+
+RESET ROLE;
+UPDATE members SET suspended_at = local_today() - 55, remaining_days = 20 WHERE member_code LIKE 'HV01%';
+SET ROLE authenticated;
+SELECT pg_temp.check(
+  (SELECT (res->>'overdue_days')::int = 25 AND (res->>'effective_days')::int = 0 AND (res->>'new_end')::date = local_today()
+   FROM (SELECT reactivate_member((SELECT id FROM members WHERE member_code LIKE 'HV01%'), '00000000-0000-0000-0000-0000000000f1', (SELECT shift_id FROM ctx2)) AS res) t),
+  'bảo lưu 55 ngày (quá 25 ngày >= 20 ngày) trừ về 0 ngày'
+);
 RESET ROLE;
 
 \echo 'TẤT CẢ KIỂM THỬ SQL ĐỀU QUA'
