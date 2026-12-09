@@ -6,6 +6,7 @@ import { productService } from '../../services/productService';
 import { paymentService } from '../../services/paymentService';
 import { additionalService } from '../../services/additionalService';
 import { formatDate, formatMemberCode } from '../../utils/formatters';
+import { calculateSuspendReactivation, SUSPEND_FREE_DAYS } from '../../utils/suspendCalc';
 import { useAuthStore } from '../../store/useAuthStore';
 
 function getMemberStatus(endDate) {
@@ -138,7 +139,11 @@ export default function Dashboard() {
       return regDate <= sevenDaysAgo;
     }).length;
 
-    return { activeCount, expiredCount, memberRevenue, expiringSoon, lowStock, missingCodeCount };
+    const overdueSuspendedCount = members.filter(
+      (m) => m.suspended_at && calculateSuspendReactivation(m.suspended_at, m.remaining_days).isOverdue
+    ).length;
+
+    return { activeCount, expiredCount, memberRevenue, expiringSoon, lowStock, missingCodeCount, overdueSuspendedCount };
   }, [members, membershipRevenue, products]);
 
   const handleExportRange = async () => {
@@ -268,8 +273,17 @@ export default function Dashboard() {
       {loading && <div className="modern-info">Đang tải dữ liệu...</div>}
 
       {/* Thông báo nhắc nhở */}
-      {(stats.expiringSoon.length > 0 || stats.missingCodeCount > 0 || stats.lowStock.length > 0) && (
+      {(stats.expiringSoon.length > 0 || stats.missingCodeCount > 0 || stats.overdueSuspendedCount > 0 || stats.lowStock.length > 0) && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {stats.overdueSuspendedCount > 0 && (
+            <div className="modern-warn alert-row">
+              <AlertTriangle size={18} />
+              <div>
+                Có <strong>{stats.overdueSuspendedCount}</strong> hội viên bảo lưu quá <strong>{SUSPEND_FREE_DAYS} ngày</strong> (sẽ bị trừ ngày quá hạn khi kích hoạt lại).
+              </div>
+            </div>
+          )}
+
           {stats.expiringSoon.length > 0 && (
             <div className="modern-warn alert-row">
               <AlertTriangle size={18} />

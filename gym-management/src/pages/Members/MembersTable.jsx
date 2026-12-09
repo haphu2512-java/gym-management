@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Eye, Trash2, RefreshCcw, PauseCircle, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatDate } from '../../utils/formatters';
 import { getMemberStatus as getStatus } from '../../utils/memberStatus';
+import { calculateSuspendReactivation } from '../../utils/suspendCalc';
 
 export default function MembersTable({
   loading,
@@ -101,12 +102,24 @@ export default function MembersTable({
                     {status === 'Active' ? 'Đang tập' : status === 'Suspended' ? 'Bảo lưu' : 'Hết hạn'}
                   </span>
                 </td>
-                {activeTab === 'suspended' && (
-                  <td>
-                    <p className="cell-main">{formatDate(m.suspended_at)}</p>
-                    <p className="cell-sub">Còn {m.remaining_days} ngày</p>
-                  </td>
-                )}
+                {activeTab === 'suspended' && (() => {
+                  const suspendCalc = calculateSuspendReactivation(m.suspended_at, m.remaining_days);
+                  return (
+                    <td>
+                      <p className="cell-main">
+                        {formatDate(m.suspended_at)}{' '}
+                        <span className="cell-sub">({suspendCalc.suspendedDays} ngày)</span>
+                      </p>
+                      {suspendCalc.isOverdue ? (
+                        <p className="cell-sub" style={{ color: 'var(--danger)', fontWeight: 600 }}>
+                          Quá {suspendCalc.overdueDays} ngày → còn {suspendCalc.effectiveDays}/{suspendCalc.originalDays} ngày
+                        </p>
+                      ) : (
+                        <p className="cell-sub">Còn {suspendCalc.originalDays} ngày</p>
+                      )}
+                    </td>
+                  );
+                })()}
                 <td style={{ maxWidth: '150px' }}>
                   <div
                     style={{

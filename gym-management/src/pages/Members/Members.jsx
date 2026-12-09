@@ -10,6 +10,7 @@ import { useUIStore } from '../../store/useUIStore';
 import { getLocalISODate, addMonths } from '../../utils/formatters';
 import { exportMembersToExcel } from '../../utils/excelExport';
 import { getMemberStatus } from '../../utils/memberStatus';
+import { calculateSuspendReactivation, SUSPEND_FREE_DAYS } from '../../utils/suspendCalc';
 import MembersToolbar from './MembersToolbar';
 import MembersTable from './MembersTable';
 import MemberFormModal from './MemberFormModal';
@@ -439,17 +440,27 @@ export default function Members() {
     }
     if (submitting) return;
 
+    const { suspendedDays, overdueDays, effectiveDays, originalDays, isOverdue } =
+      calculateSuspendReactivation(member.suspended_at, member.remaining_days);
+
+    const confirmMessage = isOverdue
+      ? `Hội viên ${member.full_name} đã bảo lưu ${suspendedDays} ngày (quá ${overdueDays} ngày so với mức tối đa ${SUSPEND_FREE_DAYS} ngày). Số ngày tập sẽ bị trừ ${overdueDays} ngày: từ ${originalDays} ngày chỉ còn ${effectiveDays} ngày${effectiveDays === 0 ? ' (hết hạn ngay khi kích hoạt)' : ' kể từ hôm nay'}. Xác nhận kích hoạt lại?`
+      : `Kích hoạt lại cho hội viên ${member.full_name}? (Đã bảo lưu ${suspendedDays}/${SUSPEND_FREE_DAYS} ngày). Ngày hết hạn mới sẽ được cộng đủ ${effectiveDays} ngày kể từ hôm nay.`;
+
     showConfirm({
-      title: 'Kích hoạt lại hội viên',
-      message: `Kích hoạt lại cho hội viên ${member.full_name}? Ngày hết hạn mới sẽ được cộng thêm ${member.remaining_days} ngày kể từ hôm nay.`,
+      title: isOverdue ? 'Cảnh báo: Bảo lưu quá 30 ngày' : 'Kích hoạt lại hội viên',
+      message: confirmMessage,
       onConfirm: async () => {
         if (submitting) return;
         setSubmitting(true);
         try {
           await reactivateMember(member.id, activeStaff?.id, activeShift.id);
 
-
-          addToast("Đã kích hoạt lại hội viên thành công!");
+          if (isOverdue) {
+            addToast(`Đã kích hoạt lại ${member.full_name} (quá ${overdueDays} ngày → còn ${effectiveDays}/${originalDays} ngày).`);
+          } else {
+            addToast("Đã kích hoạt lại hội viên thành công!");
+          }
         } catch (err) {
           setError("Lỗi kích hoạt lại: " + err.message);
           addToast("Lỗi kích hoạt lại", "error");
@@ -483,6 +494,18 @@ export default function Members() {
       />
 
       {error && <div className="modern-error">{error}</div>}
+
+      {activeTab === 'suspended' && (() => {
+        const overdueCount = filtered.filter((m) => calculateSuspendReactivation(m.suspended_at, m.remaining_days).isOverdue).length;
+        return (
+          <div className={overdueCount > 0 ? 'modern-warn' : 'modern-info'} style={{ fontSize: '13px' }}>
+            <strong>Quy định bảo lưu:</strong> Miễn phí tối đa <strong>{SUSPEND_FREE_DAYS} ngày</strong>. Khách quay lại sau {SUSPEND_FREE_DAYS} ngày sẽ bị trừ trực tiếp số ngày quá hạn vào số ngày tập còn lại khi kích hoạt lại.
+            {overdueCount > 0 && (
+              <span> Hiện có <strong>{overdueCount}</strong> hội viên đã quá {SUSPEND_FREE_DAYS} ngày.</span>
+            )}
+          </div>
+        );
+      })()}
 
       {activeTab === 'services' ? (
         <ServiceTab />
