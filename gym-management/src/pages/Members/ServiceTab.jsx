@@ -126,7 +126,8 @@ export default function ServiceTab() {
       if (editingProduct) {
         await additionalService.updateService(editingProduct.id, payload);
         await staffLogService.logAction({
-          staffId: activeStaff?.id || user?.id,
+          staffId: user?.id,
+          staffMemberId: activeStaff?.id,
           action: 'Cập nhật dịch vụ',
           targetItem: editingProduct.name,
           details: { before: editingProduct.price, after: payload.price },
@@ -135,7 +136,8 @@ export default function ServiceTab() {
       } else {
         await additionalService.addService(payload);
         await staffLogService.logAction({
-          staffId: activeStaff?.id || user?.id,
+          staffId: user?.id,
+          staffMemberId: activeStaff?.id,
           action: 'Thêm dịch vụ',
           targetItem: payload.name,
           details: { price: payload.price },
@@ -258,7 +260,8 @@ export default function ServiceTab() {
     try {
       await additionalService.deleteService(deletingProduct.id);
       await staffLogService.logAction({
-        staffId: activeStaff?.id || user?.id,
+        staffId: user?.id,
+        staffMemberId: activeStaff?.id,
         action: 'Xóa sản phẩm',
         targetItem: deletingProduct.name,
         details: { id: deletingProduct.id },

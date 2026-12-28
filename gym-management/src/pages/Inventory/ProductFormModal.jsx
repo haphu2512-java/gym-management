@@ -59,7 +59,23 @@ export default function ProductFormModal({
                 style={{ borderColor: 'var(--ok)' }}
               />
               <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: 'var(--ok)' }}>
-                Tổng kho sau khi lưu: <strong>{Number(form.stock_quantity) + Number(form.restock_quantity || 0)}</strong>
+                Hệ thống sẽ cộng thêm số này vào tồn kho mới nhất trên server (không bị ghi đè nếu máy khác vừa bán).
+              </p>
+            </div>
+          )}
+
+          {editingProduct && (
+            <div style={{ marginTop: '12px', padding: '12px', background: 'var(--warn-soft)', borderRadius: 'var(--radius)', border: '1px solid var(--warn-soft)' }}>
+              <label className="cell-sub" style={{ display: 'block', marginBottom: '4px', color: 'var(--warn-ink)', fontWeight: 'bold' }}>Kiểm kê: số đếm thực tế (tùy chọn)</label>
+              <input
+                type="number"
+                min="0"
+                value={form.count_quantity ?? ''}
+                onChange={(e) => setForm({ ...form, count_quantity: e.target.value })}
+                placeholder="Để trống nếu không kiểm kê"
+              />
+              <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: 'var(--warn-ink)' }}>
+                Đặt tồn kho bằng đúng số đếm được và ghi nhật ký "Kiểm kê kho" (lưu số trước/sau để đối chiếu lệch).
               </p>
             </div>
           )}
