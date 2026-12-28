@@ -173,7 +173,8 @@ export default function Inventory() {
       if (editingProduct) {
         await productService.updateProduct(editingProduct.id, payload);
         await staffLogService.logAction({
-          staffId: activeStaff?.id || user?.id,
+          staffId: user?.id,
+          staffMemberId: activeStaff?.id,
           action: 'Nhập/Sửa kho',
           targetItem: editingProduct.name,
           details: { before: editingProduct.stock_quantity, after: payload.stock_quantity },
@@ -182,7 +183,8 @@ export default function Inventory() {
       } else {
         await productService.addProduct(payload);
         await staffLogService.logAction({
-          staffId: activeStaff?.id || user?.id,
+          staffId: user?.id,
+          staffMemberId: activeStaff?.id,
           action: 'Thêm sản phẩm',
           targetItem: payload.name,
           details: { quantity: payload.stock_quantity },
@@ -313,7 +315,8 @@ export default function Inventory() {
     try {
       await productService.deleteProduct(deletingProduct.id);
       await staffLogService.logAction({
-        staffId: activeStaff?.id || user?.id,
+        staffId: user?.id,
+        staffMemberId: activeStaff?.id,
         action: 'Xóa sản phẩm',
         targetItem: deletingProduct.name,
         details: { id: deletingProduct.id },
