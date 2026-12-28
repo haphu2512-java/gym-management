@@ -197,4 +197,18 @@ SELECT pg_temp.check(
 );
 RESET ROLE;
 
+-- Nhập kho / kiểm kê nguyên tử (0900): cộng trên số tồn mới nhất, ghi nhật ký cùng transaction
+UPDATE products SET stock_quantity = 10 WHERE id = '00000000-0000-0000-0000-0000000000d1';
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
+SELECT pg_temp.expect_error($$SELECT adjust_product_stock('00000000-0000-0000-0000-0000000000d1', 'restock', 5)$$, '%Chỉ Admin%');
+SET request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+SELECT pg_temp.check((SELECT (adjust_product_stock('00000000-0000-0000-0000-0000000000d1', 'restock', 5)->>'after')::int = 15), 'nhập thêm 5: 10 -> 15');
+SELECT pg_temp.check((SELECT stock_quantity = 15 FROM products WHERE id = '00000000-0000-0000-0000-0000000000d1'), 'tồn sau nhập = 15');
+SELECT pg_temp.check((SELECT (adjust_product_stock('00000000-0000-0000-0000-0000000000d1', 'set', 7)->>'before')::int = 15), 'kiểm kê ghi đúng số trước');
+SELECT pg_temp.check((SELECT stock_quantity = 7 FROM products WHERE id = '00000000-0000-0000-0000-0000000000d1'), 'kiểm kê đặt tồn = 7');
+SELECT pg_temp.check((SELECT count(*) = 1 FROM staff_logs WHERE action = 'Kiểm kê kho' AND (details->>'before')::int = 15 AND (details->>'after')::int = 7), 'nhật ký kiểm kê có trước/sau');
+SELECT pg_temp.expect_error($$SELECT adjust_product_stock('00000000-0000-0000-0000-0000000000d1', 'restock', 0)$$, '%không hợp lệ%');
+RESET ROLE;
+
 \echo 'TẤT CẢ KIỂM THỬ SQL ĐỀU QUA'

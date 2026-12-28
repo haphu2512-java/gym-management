@@ -30,6 +30,20 @@ export const productService = {
     return data;
   },
 
+  // Nhập thêm hàng (mode 'restock') hoặc kiểm kê đặt tồn thực tế (mode 'set').
+  // Server tự cộng trên số tồn mới nhất và ghi nhật ký trong cùng transaction.
+  async adjustStock(productId, mode, quantity, staffMemberId = null, note = '') {
+    const { data, error } = await supabase.rpc('adjust_product_stock', {
+      p_product_id: productId,
+      p_mode: mode,
+      p_quantity: Number(quantity),
+      p_staff_id: staffMemberId ?? null,
+      p_note: note || null,
+    });
+    if (error) throw new Error(error.message);
+    return data;
+  },
+
   async sellProduct(product, quantity, shiftId, authId, staffId, paymentMethod = 'TM') {
     const qty = Number(quantity || 1);
     // Use atomic transaction function

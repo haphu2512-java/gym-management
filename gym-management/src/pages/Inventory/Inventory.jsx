@@ -24,7 +24,8 @@ export default function Inventory() {
   const [showModal, setShowModal] = useState(false);
   const [viewMode, setViewMode] = useState('sales'); // 'sales' or 'admin'
   const [editingProduct, setEditingProduct] = useState(null);
-  const [form, setForm] = useState({ name: '', price: '', stock_quantity: '', restock_quantity: '0', note: '', image_url: '' });
+  const emptyForm = { name: '', price: '', stock_quantity: '', restock_quantity: '0', count_quantity: '', note: '', image_url: '' };
+  const [form, setForm] = useState(emptyForm);
   const [imageFile, setImageFile] = useState(null);
   const [uploadingImage, setUploadingImage] = useState(false);
 
@@ -107,7 +108,7 @@ export default function Inventory() {
 
   const handleOpenCreate = () => {
     setEditingProduct(null);
-    setForm({ name: '', price: '', stock_quantity: '', restock_quantity: '0', note: '', image_url: '' });
+    setForm(emptyForm);
     setImageFile(null);
     setShowModal(true);
   };
@@ -119,6 +120,7 @@ export default function Inventory() {
       price: String(product.price),
       stock_quantity: String(product.stock_quantity),
       restock_quantity: '0',
+      count_quantity: '',
       note: product.note || '',
       image_url: product.image_url || ''
     });
@@ -165,21 +167,29 @@ export default function Inventory() {
       const payload = {
         name: form.name,
         price: Number(form.price || 0),
-        stock_quantity: Number(form.stock_quantity || 0) + Number(form.restock_quantity || 0),
+        stock_quantity: Number(form.stock_quantity || 0),
         note: form.note,
         image_url: finalImageUrl
       };
 
       if (editingProduct) {
-        await productService.updateProduct(editingProduct.id, payload);
-        await staffLogService.logAction({
-          staffId: user?.id,
-          staffMemberId: activeStaff?.id,
-          action: 'Nhập/Sửa kho',
-          targetItem: editingProduct.name,
-          details: { before: editingProduct.stock_quantity, after: payload.stock_quantity },
-          note: 'Admin cập nhật sản phẩm',
-        });
+        const restockQty = Number(form.restock_quantity || 0);
+        const hasCount = form.count_quantity !== '' && form.count_quantity !== null;
+        const countQty = Number(form.count_quantity);
+        if (restockQty < 0 || !Number.isInteger(restockQty)) throw new Error('Số lượng nhập thêm không hợp lệ.');
+        if (hasCount && (countQty < 0 || !Number.isInteger(countQty))) throw new Error('Số đếm kiểm kê không hợp lệ.');
+        if (hasCount && restockQty > 0) throw new Error('Chỉ nhập một trong hai: "Nhập thêm hàng" hoặc "Số đếm thực tế".');
+
+        // Không gửi stock_quantity: tránh ghi đè số tồn cũ khi máy khác vừa bán
+        const infoPayload = { ...payload };
+        delete infoPayload.stock_quantity;
+        await productService.updateProduct(editingProduct.id, infoPayload);
+
+        if (restockQty > 0) {
+          await productService.adjustStock(editingProduct.id, 'restock', restockQty, activeStaff?.id, form.note);
+        } else if (hasCount) {
+          await productService.adjustStock(editingProduct.id, 'set', countQty, activeStaff?.id, 'Kiểm kê thực tế');
+        }
       } else {
         await productService.addProduct(payload);
         await staffLogService.logAction({
@@ -194,7 +204,7 @@ export default function Inventory() {
 
       setShowModal(false);
       setEditingProduct(null);
-      setForm({ name: '', price: '', stock_quantity: '', restock_quantity: '0', note: '', image_url: '' });
+      setForm(emptyForm);
       setImageFile(null);
       await loadProducts();
       showSuccess('Cập nhật kho thành công!');
